@@ -16,81 +16,193 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from adapters import load_any, ImportResult
-from portal import (nav_bar, auth_guard, is_configured, user_profile, project_selector,
+from portal import (nav_bar, site_footer, auth_guard, is_configured, user_profile, project_selector,
                     saved_project_files, get_saved_file, save_files_to_project,
                     home_page, projects_page, pricing_page, about_page, contact_page,
                     account_page, admin_page, auth_panel, parse_pdf, pdf_summary_report)
 from engine import InvalidExport, read_cashflow, rollups, summary, issues, indicative_curve, earned_metrics, excel_report, safe_csv
 
-st.set_page_config(page_title="BuildControl Africa | Project Intelligence", page_icon="🏗️", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(
+    page_title="BuildControl Africa | Project Controls & Earned Value Management Software",
+    page_icon="🏗️",
+    layout="wide",
+    initial_sidebar_state="expanded",
+    menu_items={"About": "Project Controls, Primavera P6, Microsoft Project, Earned Value Management (EVM), cost control and construction reporting software."},
+)
 
 NAVY, TEAL, BLUE, GOLD = "#142840", "#0D9488", "#4263C7", "#E49D30"
 st.markdown("""
 <style>
-  .stApp { background:#f5f7fb; }
-  .block-container { max-width:1480px; padding:2rem 2.2rem 4rem; }
-  [data-testid="stSidebar"] { background:#101f34 !important; }
-  [data-testid="stSidebar"] * {color:#e9f0fa;}
-  [data-testid="stSidebar"] input {background:#ffffff!important;color:#15263d!important;}
-  [data-testid="stSidebar"] [data-testid="stFileUploader"] {background:#182b45;border-radius:12px;padding:10px;}
-  [data-testid="stSidebar"] [data-testid="stFileUploader"] small {color:#d5dfeb!important;}
-  [data-testid="stMetric"]{background:#ffffff; border:1px solid #dce6f0; border-top:3px solid #0d9488;
-       border-radius:14px; padding:1.0rem 1.1rem; box-shadow:0 3px 18px rgba(15,29,50,.045);}
-  [data-testid="stMetricLabel"]{color:#63738b!important;font-size:.82rem!important; font-weight:700!important;}
-  [data-testid="stMetricValue"]{color:#142840!important;font-size:1.55rem!important;}
-  [data-testid="stTabs"] [role="tab"]{font-weight:750;}
-  .hero{background:linear-gradient(114deg,#0c1f34,#143c57 65%,#087f82);padding:28px 32px;
-        border-radius:18px;color:white;box-shadow:0 12px 32px rgba(19,46,70,.15);margin-bottom:22px;}
-  .hero .eyebrow{font-size:12px;letter-spacing:2.2px;font-weight:700;color:#7ee3db;}
-  .hero h1{color:#ffffff!important;font-size:2.35rem!important;letter-spacing:-.8px;margin:6px 0;}
-  .hero p{color:#d2e2eb;margin:6px 0;font-size:15px;}
-  .pill{display:inline-block;padding:4px 12px;background:rgba(255,255,255,.13);border-radius:40px;
-        color:#e3f8f7;font-size:12px;margin-top:9px;margin-right:7px;}
-  .sectiontitle{font-size:1.25rem;font-weight:800;color:#142840;margin:14px 0;}
-  .helper{font-size:12px;color:#64748b;}
-  .nothing{background:white;padding:35px;border:1px dashed #b7c9d6;border-radius:16px;text-align:center;color:#31465d;}
-  h2,h3{color:#172d45!important;}
-  div[data-testid="stAlert"]{border-radius:12px;}
-  /* Commercial shell: visible high-contrast navigation and predictable controls */
-  [data-testid="stSidebar"] {min-width:288px !important;}
-  [data-testid="stSidebar"] [data-testid="stButton"] button {justify-content:flex-start; border-color:#314765;}
-  [data-testid="stSidebar"] button[kind="primary"] {background:#0c8b87!important; color:white!important;}
-  [data-testid="stSidebar"] [data-testid="stButton"] button span {color:inherit!important;}
-  [data-testid="stFileUploader"] {border-radius:14px;}
-  .stButton button {border-radius:10px;}
-  p, [data-testid="stMarkdownContainer"] {overflow-wrap:break-word;}
-
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  :root {
+    --bca-navy:#0F2742; --bca-ink:#19334A; --bca-muted:#536477;
+    --bca-gold:#F2C66E; --bca-gold-dark:#8C641E;
+    --bca-teal:#0B766F; --bca-paper:#F4F7FA; --bca-border:#DDE6EF;
+  }
+  html,body,[data-testid="stAppViewContainer"], [data-testid="stMain"] {
+    font-family:'Inter','Segoe UI',Arial,sans-serif !important;
+  }
+  .stApp, [data-testid="stAppViewContainer"] {background:var(--bca-paper) !important;color:var(--bca-ink) !important;}
+  .block-container {max-width:1480px; padding:1.6rem 2.1rem 4rem;}
+  [data-testid="stMain"] [data-testid="stMarkdownContainer"] p,
+  [data-testid="stMain"] [data-testid="stMarkdownContainer"] li,
+  [data-testid="stMain"] [data-testid="stMarkdownContainer"] label,
+  [data-testid="stMain"] [data-testid="stCaptionContainer"] {
+     color:var(--bca-ink) !important; line-height:1.65; font-size:.98rem;
+  }
+  [data-testid="stMain"] h1, [data-testid="stMain"] h2,
+  [data-testid="stMain"] h3, [data-testid="stMain"] h4 {
+    color:var(--bca-navy) !important; letter-spacing:-.025em;
+    line-height:1.2;
+  }
+  [data-testid="stMain"] h1 {font-size:clamp(1.75rem,2.7vw,2.6rem) !important;font-weight:800 !important;}
+  [data-testid="stMain"] h2 {font-size:clamp(1.48rem,2vw,1.95rem) !important;font-weight:800 !important;}
+  [data-testid="stMain"] h3 {font-size:1.18rem !important;font-weight:750 !important;}
+  [data-testid="stMain"] a {color:var(--bca-teal);font-weight:650;}
+  [data-testid="stSidebar"] {background:#0F2742 !important;min-width:292px !important;}
+  [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+  [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] li,
+  [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+  [data-testid="stSidebar"] label {color:#E0EAF2 !important;}
+  [data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3,
+  [data-testid="stSidebar"] h4 {color:#F2C66E !important;font-weight:750 !important;}
+  [data-testid="stSidebar"] button[kind="secondary"]{
+    background:#193650 !important; color:#EAF2F8 !important;
+    border:1px solid #38516B !important; border-radius:9px !important;
+    font-weight:600 !important; text-align:left;
+  }
+  [data-testid="stSidebar"] button[kind="primary"]{
+    background:#243E56 !important; color:#F2C66E !important;
+    border:1px solid #C89A49 !important; border-left:4px solid #F2C66E !important;
+    font-weight:750 !important; border-radius:9px !important;
+  }
+  [data-testid="stSidebar"] button[kind="primary"] * {color:#F2C66E !important;}
+  [data-testid="stSidebar"] button[kind="secondary"] * {color:#EAF2F8 !important;}
+  [data-testid="stSidebar"] input, [data-testid="stSidebar"] textarea {
+    background:#fff !important;color:#173149 !important;
+  }
+  [data-testid="stSidebar"] [data-testid="stFileUploader"]{
+    border:1px solid #3D5872; border-radius:12px;
+    background:#1B3752; padding:8px;
+  }
+  [data-testid="stSidebar"] [data-testid="stFileUploader"] small,
+  [data-testid="stSidebar"] [data-testid="stFileUploader"] p {color:#E0EBF2 !important;}
+  .st-key-bca_top_navigation {border:1px solid #DDE6EF; background:#FFF;
+    border-radius:14px; padding:.28rem .55rem; margin-bottom:.8rem;
+    box-shadow:0 5px 24px rgba(18,43,65,.04);}
+  .st-key-bca_top_navigation button[kind="secondary"]{
+    background:#FFF !important;color:#19334A !important;
+    border:1px solid transparent!important; border-radius:9px!important;
+    font-size:.87rem!important;font-weight:650!important;min-height:40px;
+  }
+  .st-key-bca_top_navigation button[kind="primary"]{
+    background:#0F2742!important; color:#F2C66E!important;
+    border:1px solid #0F2742!important;border-radius:9px!important;
+    font-weight:750!important;min-height:40px;
+  }
+  .st-key-bca_top_navigation button[kind="primary"] *{color:#F2C66E!important;}
+  [data-testid="stMain"] .st-key-bca_top_navigation .stButton button[kind="primary"] {
+    background:#0F2742!important;color:#F2C66E!important;border-color:#0F2742!important;
+  }
+  .hero {background:linear-gradient(111deg,#0C2137 0%,#143955 58%,#0B736F 100%);
+    padding:clamp(1.4rem,3vw,2.8rem);border-radius:20px;
+    box-shadow:0 14px 38px rgba(16,43,66,.12);margin-bottom:1.6rem;
+    border-top:4px solid #F2C66E;}
+  .hero .eyebrow{font-size:.7rem;letter-spacing:.17em;font-weight:800;color:#F2C66E!important;}
+  .hero h1{color:#FFFFFF!important;font-size:clamp(2rem,3.2vw,3.1rem)!important;
+    letter-spacing:-.05em;margin:.65rem 0 .75rem;font-weight:800;}
+  .hero .brand-name{color:#F2C66E!important;}
+  .hero p{color:#E2EDF3!important;font-size:1.0rem!important;
+    line-height:1.65!important;max-width:850px;margin:.4rem 0 1rem!important;}
+  .hero .hero-tagline{color:#F2C66E!important;font-weight:750!important;}
+  [data-testid="stMain"] .hero p{color:#E2EDF3!important;}
+  [data-testid="stMain"] .hero .hero-tagline{color:#F2C66E!important;}
+  [data-testid="stMain"] .bca-feature p{color:#4D6074!important;}
+  [data-testid="stMain"] .bca-highlight p{color:#58421D!important;}
+  .pill{display:inline-block;padding:7px 11px;background:rgba(255,255,255,.11);
+    border:1px solid rgba(240,207,136,.32);border-radius:50px;
+    color:#F4DAA5!important;font-size:.7rem;letter-spacing:.04em;
+    font-weight:750;margin:.25rem .4rem .2rem 0;}
+  .bca-lead{color:#3D546B!important;line-height:1.8!important;font-size:1.04rem!important;max-width:1060px;}
+  .bca-eyebrow{font-size:.74rem;letter-spacing:.14em; font-weight:800;color:#8C641E!important;}
+  .bca-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:1.3rem 0 1.6rem;}
+  .bca-feature{background:#FFF;border:1px solid #DDE6EF;border-top:3px solid #C89A49;
+    border-radius:14px;padding:21px 21px 22px;box-shadow:0 6px 24px rgba(16,39,66,.045);}
+  .bca-feature .bca-feature-label{font-size:.69rem;letter-spacing:.13em;
+    text-transform:uppercase;color:#8C641E!important;font-weight:800;margin:0 0 9px;}
+  .bca-feature h3{font-size:1.14rem!important;color:#142B44!important;margin:0 0 8px!important;}
+  .bca-feature p{color:#4D6074!important;font-size:.91rem!important;line-height:1.65!important;margin:0!important;}
+  .bca-highlight{background:#FDF7E9;border-left:4px solid #C89A49;
+    border-radius:10px;padding:1.0rem 1.2rem;margin:1rem 0 1.4rem;color:#4A3A1C!important;}
+  .bca-highlight p{color:#58421D!important;margin:0!important;line-height:1.75;}
+  .bca-footer{border-top:1px solid #DCE5EF;padding:1.4rem .3rem .4rem;margin-top:2.6rem;
+    font-size:.82rem;color:#5A697B;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;}
+  .bca-footer strong{color:#8C641E;}
+  [data-testid="stMetric"]{background:#FFF; border:1px solid #DCE6F0;
+    border-top:3px solid #B98C3C;border-radius:14px;padding:1.0rem 1.1rem;
+    box-shadow:0 4px 18px rgba(15,29,50,.045);}
+  [data-testid="stMetricLabel"]{color:#566579!important;font-size:.84rem!important;font-weight:700!important;}
+  [data-testid="stMetricValue"]{color:#122E46!important;font-size:1.55rem!important;font-weight:800!important;}
+  [data-testid="stTabs"] [role="tab"]{font-weight:700!important;}
+  .sectiontitle{font-size:1.32rem;font-weight:800;color:#142840;margin:14px 0;}
+  .nothing{background:#FFF;padding:35px;border:1px dashed #AFBDCD;
+    border-radius:16px;text-align:center;color:#31465D;}
+  .nothing p{color:#4A6075!important;}
+  .stButton button{border-radius:10px;font-family:inherit;}
+  [data-testid="stMain"] .stButton button[kind="primary"] {
+    background:#0B766F!important;color:#FFFFFF!important;border-color:#0B766F!important;font-weight:750!important;
+  }
+  .stButton button:focus-visible,.stLinkButton a:focus-visible{outline:3px solid #D6A856!important;outline-offset:2px;}
+  .stAlert [data-testid="stMarkdownContainer"] p{color:inherit!important;}
+  p, [data-testid="stMarkdownContainer"]{overflow-wrap:break-word;}
+  @media(max-width:960px){.bca-feature-grid{grid-template-columns:1fr 1fr;}}
+  @media(max-width:700px){
+    .block-container{padding:1.0rem .85rem 3rem;}
+    .hero{border-radius:15px;padding:1.4rem;}
+    .bca-feature-grid{grid-template-columns:1fr;}
+    .st-key-bca_top_navigation{display:none;}
+  }
 </style>
 """, unsafe_allow_html=True)
 
 page = nav_bar()
 
-st.markdown('''<div class="hero"><div class="eyebrow">PROJECT INTELLIGENCE PLATFORM</div>
-<h1>🏗️ BuildControl Africa</h1>
-<p>From raw project files to executive decisions. Upload your schedule, cost data and EVM records — generate professional dashboards and management-ready Excel reports.</p>
-<span class="pill">PRIMAVERA P6</span><span class="pill">MS PROJECT</span>
-<span class="pill">EARNED VALUE</span><span class="pill">AUTO EXCEL REPORTS</span></div>''', unsafe_allow_html=True)
+st.markdown('''<section class="hero" aria-label="BuildControl Africa project controls platform">
+<div class="eyebrow">PROJECT CONTROLS &amp; EARNED VALUE MANAGEMENT</div>
+<h1>🏗️ <span class="brand-name">BuildControl</span> Africa</h1>
+<p class="hero-tagline">Construction Project Intelligence • Cost Control • Schedule Performance</p>
+<p>Turn Primavera P6, Microsoft Project and construction cost data into clear executive dashboards, Earned Value Management (EVM) insights, S-Curves and auditable Excel/PDF reports.</p>
+<span class="pill">PRIMAVERA P6</span><span class="pill">MICROSOFT PROJECT</span>
+<span class="pill">EVM / SPI / CPI</span><span class="pill">COST FORECASTING</span>
+<span class="pill">PROGRESS &amp; DELAY ANALYSIS</span></section>''', unsafe_allow_html=True)
 
 if page == 'Home':
     home_page()
+    site_footer()
     st.stop()
 if page == 'My Projects':
     projects_page()
+    site_footer()
     st.stop()
 if page == 'Pricing':
     pricing_page()
+    site_footer()
     st.stop()
 if page == 'About Us':
     about_page()
+    site_footer()
     st.stop()
 if page == 'Contact':
     contact_page()
+    site_footer()
     st.stop()
 if page == 'Account':
     account_page()
+    site_footer()
     st.stop()
 if page == 'Admin':
     admin_page()
+    site_footer()
     st.stop()
 
 st.markdown('## Project workspace')
@@ -400,3 +512,5 @@ with t_report:
 
 st.divider()
 st.caption('BuildControl Africa • Calculations depend on source data • Private project access requires configured Supabase RLS • Paid subscriptions require verified Pesapal integration')
+
+site_footer()

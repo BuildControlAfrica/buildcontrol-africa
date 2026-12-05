@@ -37,28 +37,41 @@ def goto(name: str) -> None:
 
 
 def nav_bar() -> str:
+    # Business navigation, open sidebar and compact desktop navigation.
     st.session_state.setdefault('nav', 'Home')
     items = NAV_ITEMS[:-1] + (['Admin'] if is_admin_cached() else [])
     with st.sidebar:
         st.markdown('### 🏗️ BuildControl Africa')
-        st.caption('PROJECT INTELLIGENCE PLATFORM')
+        st.caption('PROJECT CONTROLS • EVM • COST INTELLIGENCE')
+        st.markdown('#### Explore')
         for item in items:
+            if item == 'My Projects':
+                st.markdown('#### Your workspace')
+            if item == 'Pricing':
+                st.markdown('#### Business')
             st.button(item, key=f'menu_{item}', on_click=goto, args=(item,), use_container_width=True,
                       type='primary' if st.session_state['nav'] == item else 'secondary')
         st.divider()
         user = user_profile()
         st.caption(f'👤 {user.get("email", "Guest visitor")}' if user else '🔐 Guest visitor')
-        if user:
-            if st.button('Sign out', use_container_width=True):
-                sign_out()
-                st.rerun()
-    top = st.columns([1,1,1,1,1,1])
-    for i,label in enumerate(['Home','Workspace','My Projects','Pricing','About Us','Contact']):
-        with top[i]:
-            st.button(label, key=f'top_{label}', use_container_width=True,
-                      type='primary' if st.session_state['nav']==label else 'secondary',
-                      on_click=goto,args=(label,))
+        if user and st.button('Sign out', use_container_width=True):
+            sign_out()
+            st.rerun()
+    with st.container(key='bca_top_navigation'):
+        top = st.columns([.9,1,1.1,.85,1.05,.95],gap='small')
+        for i,label in enumerate(['Home','Workspace','My Projects','Pricing','About Us','Contact']):
+            with top[i]:
+                st.button(label, key=f'top_{label}', use_container_width=True,
+                          type='primary' if st.session_state['nav']==label else 'secondary',
+                          on_click=goto,args=(label,))
     return st.session_state['nav']
+
+
+def site_footer() -> None:
+    st.markdown('''<footer class="bca-footer">
+    <span><strong>BuildControl Africa</strong> · Project Controls &amp; EVM Platform</span>
+    <span>Independent software · Outputs require source validation · © 2026 BuildControl Africa</span>
+    </footer>''', unsafe_allow_html=True)
 
 
 def client():
@@ -373,23 +386,51 @@ def account_page() -> None:
         st.warning('Billing tables are not configured yet.')
 
 
+def _feature_cards(cards: list[tuple[str,str,str]]) -> None:
+    # Contrast-safe marketing cards with no user-supplied HTML.
+    from html import escape
+    html_cards=[]
+    for eyebrow,title,copy in cards:
+        html_cards.append(f'<article class="bca-feature"><div class="bca-feature-label">{escape(eyebrow)}</div><h3>{escape(title)}</h3><p>{escape(copy)}</p></article>')
+    st.markdown('<div class="bca-feature-grid">'+''.join(html_cards)+'</div>',unsafe_allow_html=True)
+
+
 def about_page() -> None:
-    st.markdown('## About BuildControl Africa')
-    st.write('BuildControl Africa is a project-controls platform designed to turn construction programme and financial data into management-ready decisions. Its focus is planning, earned value, cost loading, schedule risk and evidence-based reporting.')
-    columns=st.columns(3)
-    columns[0].info('**Planning & Controls**\n\nPrimavera P6 and Microsoft Project data, WBS and schedule analysis.')
-    columns[1].info('**Cost & EVM**\n\nBAC, PV/EV/AC, SPI/CPI, variances and trend analysis when source data supports them.')
-    columns[2].info('**Management Reporting**\n\nInteractive charts, budget audit, Excel and PDF reports.')
-    st.caption('Third-party product names are used for file-format compatibility; no affiliation with their vendors is claimed.')
+    st.markdown('''<p class="bca-eyebrow">ABOUT THE PLATFORM</p>''',unsafe_allow_html=True)
+    st.header('About BuildControl Africa')
+    st.markdown('''<p class="bca-lead">BuildControl Africa is an independent construction project-controls platform for transforming schedule, resource and cost records into decision-ready reporting. It brings cost engineering, Earned Value Management (EVM), project planning and management reporting into one workspace.</p>''',unsafe_allow_html=True)
+    _feature_cards([
+        ('01 / Planning','Project Planning & Scheduling',
+         'Work Breakdown Structure (WBS), baseline schedule review, critical path indicators, schedule variance, progress measurement and delay analysis.'),
+        ('02 / Cost','Cost Engineering & Control',
+         'Budget at Completion (BAC), BOQ reconciliation, cost loading, activity and resource budgets, cost variance and forecast-at-completion scenarios.'),
+        ('03 / EVM','Earned Value Management',
+         'Planned Value (PV), Earned Value (EV), Actual Cost (AC), SPI, CPI and S-Curve analysis where validated timephased data is available.'),
+        ('04 / Delivery','Executive Reporting',
+         'Interactive management dashboards, automated Excel management packs, editable charts, audit findings and PDF executive summaries.'),
+        ('05 / Integrations','Construction Data Imports',
+         'Import Primavera P6 XER/XML, Microsoft Project MPP/XML, Excel/CSV and searchable PDF evidence. Support depends on source-file structure.'),
+        ('06 / Governance','Evidence-Based Controls',
+         'Identify incomplete cost data, track reference dates and avoid fabricated progress, actual cost or earned value in project reports.'),
+    ])
+    st.markdown('''<div class="bca-highlight"><p><strong>Built for:</strong> Project managers, planning engineers, project controls managers, quantity surveyors, contractors, consultants and construction owners in Tanzania, East Africa and beyond.</p></div>''',unsafe_allow_html=True)
+    st.caption('Independent platform. Primavera P6 and Microsoft Project are third-party names used to describe supported file formats; no vendor affiliation is claimed.')
 
 
 def contact_page() -> None:
-    st.markdown('## Contact BuildControl Africa')
-    st.write('For enterprise pilots, support, quotations and project-controls automation.')
+    st.markdown('<p class="bca-eyebrow">LET US TALK PROJECT CONTROLS</p>',unsafe_allow_html=True)
+    st.header('Contact BuildControl Africa')
+    st.markdown('''<p class="bca-lead">Need automated Earned Value Management reports, Primavera P6 cost analysis, Excel dashboards or a construction portfolio reporting workflow? Contact us about pilots, implementation and commercial access.</p>''',unsafe_allow_html=True)
+    _feature_cards([
+        ('SUPPORT','Platform & Technical Support','Help with file imports, report generation, account access and configuration.'),
+        ('SOLUTIONS','Project Controls Solutions','Discuss schedule analytics, progress dashboards, budget audits and executive reporting.'),
+        ('BUSINESS','Enterprise & Subscription Enquiries','Request a pilot, supported use case, pricing information and data-security arrangements.'),
+    ])
     email=setting('CONTACT_EMAIL')
     if email and '@' in email:
+        st.markdown('### Send an enquiry')
         with st.form('contact_form'):
-            person=st.text_input('Name')
+            person=st.text_input('Your name')
             subject=st.text_input('Subject',value='BuildControl Africa enquiry')
             message=st.text_area('How can we help?')
             send=st.form_submit_button('Prepare email',type='primary')
@@ -399,23 +440,29 @@ def contact_page() -> None:
             else:
                 params=urlencode({'subject':subject[:120],'body':f'From: {person}\n\n{message[:3000]}'})
                 st.link_button('Open email app to send',f'mailto:{email}?{params}')
-                st.caption('Email is sent by your email app; submitting this form alone does not send it.')
+                st.caption('This button opens your email program; the message is not sent until you send it there.')
     else:
-        st.info('The business contact address has not yet been configured by the site owner. Set CONTACT_EMAIL in Streamlit secrets.')
+        st.info('Business enquiries will open once the owner configures the official support email address.')
 
 
 def home_page() -> None:
-    st.markdown('## One platform. Better project decisions.')
-    st.write('Upload Primavera P6, MS Project or spreadsheet exports and turn project data into auditable reports. PDF documents can be included as supporting evidence.')
-    a,b,c=st.columns(3)
-    a.info('**01 · Project upload**\n\nP6 XER/XML, Microsoft Project XML/MPP, Excel/CSV and searchable PDF.')
-    b.info('**02 · Intelligence**\n\nCost reconciliation, programme review, EVM, S-Curves and QA findings.')
-    c.info('**03 · Reports**\n\nExecutive dashboards, editable Excel management packs and PDF summaries.')
-    if st.button('Start project analysis',type='primary',use_container_width=True):
+    st.markdown('<p class="bca-eyebrow">CONSTRUCTION PROJECT PERFORMANCE SOFTWARE</p>',unsafe_allow_html=True)
+    st.header('Smarter Project Controls. Clearer Decisions.')
+    st.markdown('''<p class="bca-lead">BuildControl Africa helps construction teams analyze Primavera P6 and Microsoft Project schedules, resource-loaded budgets and Earned Value Management data. Turn raw records into executive dashboards, S-Curves, budget reconciliation and Excel/PDF project-control reports.</p>''',unsafe_allow_html=True)
+    _feature_cards([
+        ('01 / Upload','Import Construction Project Data',
+         'Upload Primavera P6 XER/XML, Microsoft Project MPP/XML, Excel or CSV. Add searchable PDF reports as supporting evidence.'),
+        ('02 / Analyze','Planning, Cost Control & EVM',
+         'Review WBS budgets, critical and delayed activities, cost variances, Planned Value, Earned Value, Actual Cost, SPI and CPI where available.'),
+        ('03 / Report','Professional Management Reports',
+         'Export executive dashboards, S-Curves, editable Excel management workbooks, cost audit registers and PDF executive summaries.'),
+    ])
+    if st.button('Analyze your project files',type='primary',use_container_width=True):
         goto('Workspace');st.rerun()
-    st.markdown('### Built for')
-    st.write('Construction contractors • Project managers • Consultants • Planning engineers • Cost controllers • Owners & employers')
-    st.caption('Results depend on source completeness. The platform does not invent actual costs, approved baselines or earned values.')
+    st.markdown('### Project Controls Capabilities')
+    st.write('Project planning and scheduling · Work Breakdown Structure (WBS) · Baseline reviews · Primavera P6 resource assignments · Construction cost control · BOQ reconciliation · Earned Value Management (EVM) · Planned Value (PV) · Earned Value (EV) · Actual Cost (AC) · Schedule Performance Index (SPI) · Cost Performance Index (CPI) · Estimate at Completion (EAC) · Project S-Curve · Progress monitoring · Schedule delay and float review · Management reporting')
+    st.markdown('''<div class="bca-highlight"><p><strong>Reliable analysis first:</strong> the platform reports missing EVM values instead of inventing PV, EV or AC. Reference schedules and baselines must be independently verified before contractual conclusions.</p></div>''',unsafe_allow_html=True)
+    st.caption('Public pilot: do not upload employer-confidential project files unless authorized and the private security configuration has been validated.')
 
 
 def parse_pdf(raw: bytes, filename: str) -> dict:
