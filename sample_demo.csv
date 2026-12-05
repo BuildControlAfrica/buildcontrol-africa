@@ -1,0 +1,11 @@
+rsrc_id,task_id,TASK__status_code,rsrc__rsrc_name,task__wbs_name,task__wbs_id,task__task_name,start_date,end_date,target_qty,target_cost
+CIVIL-LS,DEMO-1001,Completed,Civil Material,Civil Works,DEMO.1,Excavation,2026-01-10,2026-01-26,1,22000000
+LABOUR-CIV,DEMO-1001,Completed,Civil Labour,Civil Works,DEMO.1,Excavation,2026-01-10,2026-01-26,1,6500000
+CIVIL-LS,DEMO-1002,In Progress,Concrete Materials,Civil Works,DEMO.1,Reinforced Concrete,2026-01-27,2026-04-20,1,87000000
+LABOUR-CIV,DEMO-1002,In Progress,Civil Labour,Civil Works,DEMO.1,Reinforced Concrete,2026-01-27,2026-04-20,1,4200000
+MEP-LS,DEMO-2001,Not Started,Mechanical Materials,MEP Procurement,DEMO.2,HVAC Procurement,2026-03-01,2026-06-01,1,65000000
+MEP-LS,DEMO-2002,Not Started,Electrical Materials,MEP Procurement,DEMO.2,Electrical Procurement,2026-03-01,2026-06-20,1,78000000
+MEP-LAB,DEMO-3001,Not Started,Mechanical Installation,MEP Installation,DEMO.3,HVAC Installation,2026-07-01,2026-09-30,1,18000000
+MEP-LAB,DEMO-3002,Not Started,Electrical Installation,MEP Installation,DEMO.3,Electrical Installation,2026-07-01,2026-09-30,1,16000000
+TC-LS,DEMO-4001,Not Started,Testing and Commissioning,Testing & Commissioning,DEMO.4,System Testing,2026-10-01,2026-10-21,1,12000000
+TC-LS,DEMO-4002,Not Started,Testing and Commissioning,Testing & Commissioning,DEMO.4,Client Acceptance Testing,2026-10-22,2026-10-31,1,0
