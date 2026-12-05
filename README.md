@@ -1,37 +1,70 @@
-# BuildControl Africa — Online MVP v1.0
+# BuildControl Africa — Project Intelligence Platform
 
-**P6 Resource Assignments → Construction Cost Control Dashboard.**
+**P6 / MS Project / Excel → Executive dashboard → EVM analysis → native Excel management report.**
 
-What works now:
-- Demo automatically loads when the website opens.
-- Upload Primavera P6 `TASKRSRC` Excel (`.xlsx`, `.xlsm`) or equivalent `.csv`.
-- Total Budget, WBS budgets, Activity budgets and Resource budgets.
-- Detect zero-budget activities **that have a resource assignment** and missing costs.
-- Optionally compare P6 total to manually entered, verified, VAT-exclusive BOQ/IPA target.
-- Download Excel management report and activity budget CSV.
+## Formats supported
 
-What is **not** included: P6 write-back, schedules/critical-path calculation, EVA/SPI/CPI/S-curve, authentication, cloud database, customer billing or role-based access. This is a read-only demonstration MVP.
+| Input | What is read | Notes |
+|---|---|---|
+| Primavera `.xer` | Activities, WBS, resource assignments, costs, imported dates | P6 target dates ≠ verified approved baseline |
+| Primavera `.xml` | Activities and resource assignments when present | Some P6 schema variants may require further mapping |
+| Microsoft Project `.mpp` / `.mpx` | Tasks and cost information via MPXJ/Java | Java runtime needed; version-specific compatibility must be tested |
+| Microsoft Project MSPDI `.xml` | Tasks, baseline/current dates, assignments, task costs | Summary tasks omitted; residual task costs separated |
+| Excel `.xlsx`, `.xlsm`, `.csv` | P6 TASKRSRC, Activities, timephased EVM, or generic task+budget | Import column labels must be recognizable |
 
-## Go online directly (no Windows installation needed)
+## How to get reliable EVM
 
-1. Open [GitHub](https://github.com/new) and create repository `buildcontrol-africa` (Public for a **demo with synthetic data only**). Don't enable "Add a README".
-2. Extract the ZIP downloaded from ChatGPT. In your new repository use **Add file → Upload files** to upload the project files/folders. Required at repository root: `app.py`, `engine.py`, `requirements.txt`, `sample_demo.csv`. `README.md`, `.streamlit/config.toml` and `.gitignore` are recommended.
-3. Open [Streamlit Community Cloud](https://share.streamlit.io), sign in with GitHub and authorize access to your repository.
-4. Select **Create app**, choose GitHub repo `buildcontrol-africa`, branch `main`, file path `app.py` and **Deploy**.
-5. The service will provide a website address ending in `.streamlit.app`. The app opens immediately in demo mode. Your repository updates will update the deployed app.
+Upload **timephased data** as an Excel or CSV file with these column headings:
 
-Docs: https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy
+`Date,PV,EV,AC`
 
-**Security:** Never commit CRCEG/MKICC's schedule, BOQ, contracts or resource assignment exports. The ZIP intentionally includes only synthetic demo data. Do not upload confidential client data to public/third-party hosting without employer permission and appropriate security review. Streamlit Community Cloud is convenient for prototype/testing; a commercial system with paying customers needs strong tenant isolation, authorization, audit logs, proper database, privacy and deployment policies.
+Use weekly or monthly values. The sidebar checkbox controls **cumulative** vs **period** values.
 
-## Test locally (optional)
+- **SPI = EV / PV**, **CPI = EV / AC**
+- **SV = EV - PV**, **CV = EV - AC**
+- **BAC** = entered approved BAC or a qualified loaded-budget fallback
+- **EAC = BAC / CPI** is only a simple scenario estimate.
+
+EVM is deliberately withheld if the required source fields are missing. A cost distribution estimated from start/finish dates is **indicative only and NOT approved baseline PV**. The P6 XER does **not** by itself establish a timephased PV/EV/AC S-Curve.
+
+## Excel output
+
+The downloadable workbook includes:
+
+1. **Dashboard** — readable KPI blocks, EVM snapshot (only when supplied), native editable WBS and S-Curve charts.
+2. **WBS Budget**, **Activity Budget**, **Resource Budget** — traceable cost summaries.
+3. **QA Issues** — zero-cost activities, missing costs, invalid IDs/dates and missing assignments where Activities data is present.
+4. **Schedule** and **S-Curve** — when source data exists.
+5. **EVM Analysis** — linked formulas for SPI, CPI, SV, CV and indicative EAC.
+6. **Management Findings** — source completeness, baseline warnings and next evidence required.
+
+## Deploy update to existing Streamlit app
+
+Keep the current GitHub repo `BuildControlAfrica/buildcontrol-africa`. Use **Add file → Upload files** to upload/replace these root files:
+
+- `app.py`
+- `engine.py`
+- `adapters.py` (new)
+- `requirements.txt`
+- `packages.txt` (new; Java required for `.mpp`)
+- `README.md`
+
+Commit changes to the **main** branch; Streamlit Cloud will automatically rebuild the existing deployment. **Do not create a second app.** If deployment dependencies fail, open Streamlit app logs and verify Java/MPXJ installation.
+
+### Theme (optional)
+
+Add the included `.streamlit/config.toml` in the same repository using **Add file → Create new file** with filename `.streamlit/config.toml` and paste its contents.
+
+## Data and commercial readiness
+
+This is a **public pilot, not yet a production SaaS**. It does not have customer authentication, tenant isolation, database persistence, payment gateway, audit logging, contractual EOT engine, background jobs or independent security review. **Never upload confidential employer/client files unless cloud processing has been approved.** The app processes uploaded data in-session; file contents are not published in the GitHub repository. MS Project and P6 parser variants should be validated against representative real exports before offering commercial SLAs.
+
+Do not place `.mpp`, `.xer`, client Excel, passwords, API keys or commercial BOQs in a public GitHub repository.
+
+## Local test
 
 ```bash
-python -m pip install -r requirements.txt
-python -m unittest discover -s tests -v
-python -m streamlit run app.py
+pip install -r requirements.txt
+streamlit run app.py
+python tests/test_adapters.py
 ```
-
-## How P6 cost is calculated
-
-The app sums `target_cost` (`Budgeted Cost`) per resource assignment, groups it by WBS / Activity ID / Resource ID, and compares the total with the optional verified target. Do not use this as a real BOQ reconciliation unless VAT, scope, allowances and mapping have been verified.
