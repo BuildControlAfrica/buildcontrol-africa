@@ -1,70 +1,100 @@
-# BuildControl Africa — Project Intelligence Platform
+# BuildControl Africa V3 — Commercial portal foundation
 
-**P6 / MS Project / Excel → Executive dashboard → EVM analysis → native Excel management report.**
+## What works from code alone
+- Business landing page, always-visible top navigation, expanded project sidebar by default, About Us and Contact pages.
+- P6 XER/XML, MS Project XML/MPP (MPXJ + Java), Excel/CSV and **searchable PDF** upload.
+- Existing V2 schedule-cost audit, conditional EVM (PV/EV/AC), S-Curves, executive metrics and Excel management workbook.
+- PDF documents are supporting evidence, not automatically valid source data for PV/EV/AC.
+- Downloadable **PDF Executive Summary**, without fabricated metrics.
+- Progress bar for per-file parsing, per-session import cache and file-size guardrails.
 
-## Formats supported
+## Requires separate accounts/services to become operational
+- Supabase Auth + Postgres + private Storage: Login/Sign Up, My Projects, saved files, RLS and administrator aggregates.
+- Pesapal merchant account + Supabase Edge Functions: Tanzania checkout, server-verified payment status and *prepaid period* access.
+- Contact email configuration. There is no fake contact address.
+- Production-grade security, load testing and contractual/legal review before uploading confidential real-client files. This version is a commercial **foundation**, not certified enterprise SaaS.
 
-| Input | What is read | Notes |
-|---|---|---|
-| Primavera `.xer` | Activities, WBS, resource assignments, costs, imported dates | P6 target dates ≠ verified approved baseline |
-| Primavera `.xml` | Activities and resource assignments when present | Some P6 schema variants may require further mapping |
-| Microsoft Project `.mpp` / `.mpx` | Tasks and cost information via MPXJ/Java | Java runtime needed; version-specific compatibility must be tested |
-| Microsoft Project MSPDI `.xml` | Tasks, baseline/current dates, assignments, task costs | Summary tasks omitted; residual task costs separated |
-| Excel `.xlsx`, `.xlsm`, `.csv` | P6 TASKRSRC, Activities, timephased EVM, or generic task+budget | Import column labels must be recognizable |
+## A. Update your existing Streamlit website (GitHub)
+Open https://github.com/BuildControlAfrica/buildcontrol-africa , Add file -> Upload files.
+Upload **root** files `app.py`, `portal.py`, `requirements.txt`, `schema.sql`, and `README.md` and Commit changes to `main`.
 
-## How to get reliable EVM
+**Keep existing** `engine.py`, `adapters.py`, `packages.txt`, and any EVM template. Do not delete them.
+Streamlit Community Cloud automatically rebuilds from `main` (`app.py` entry point).
 
-Upload **timephased data** as an Excel or CSV file with these column headings:
+If PDF or Auth libraries fail, open Streamlit Cloud -> Manage app -> Logs. Do not upload customer data before auth policies are enabled.
 
-`Date,PV,EV,AC`
+## B. Configure customer accounts + private projects
+1. Create your own Supabase project at https://supabase.com .
+2. In Supabase -> SQL Editor, paste *all* of `schema.sql` and execute **once**. It creates Row Level Security (RLS) policies and a private `project-files` Storage bucket. Review the SQL before running it.
+3. In Supabase -> Authentication -> URL Configuration set the Site URL to `https://buildcontrol-africa.streamlit.app` and add this URL to approved redirects. Keep email confirmation enabled and configure recovery links.
+4. Streamlit Cloud -> My apps -> buildcontrol-africa -> Settings -> Secrets. Set:
 
-Use weekly or monthly values. The sidebar checkbox controls **cumulative** vs **period** values.
-
-- **SPI = EV / PV**, **CPI = EV / AC**
-- **SV = EV - PV**, **CV = EV - AC**
-- **BAC** = entered approved BAC or a qualified loaded-budget fallback
-- **EAC = BAC / CPI** is only a simple scenario estimate.
-
-EVM is deliberately withheld if the required source fields are missing. A cost distribution estimated from start/finish dates is **indicative only and NOT approved baseline PV**. The P6 XER does **not** by itself establish a timephased PV/EV/AC S-Curve.
-
-## Excel output
-
-The downloadable workbook includes:
-
-1. **Dashboard** — readable KPI blocks, EVM snapshot (only when supplied), native editable WBS and S-Curve charts.
-2. **WBS Budget**, **Activity Budget**, **Resource Budget** — traceable cost summaries.
-3. **QA Issues** — zero-cost activities, missing costs, invalid IDs/dates and missing assignments where Activities data is present.
-4. **Schedule** and **S-Curve** — when source data exists.
-5. **EVM Analysis** — linked formulas for SPI, CPI, SV, CV and indicative EAC.
-6. **Management Findings** — source completeness, baseline warnings and next evidence required.
-
-## Deploy update to existing Streamlit app
-
-Keep the current GitHub repo `BuildControlAfrica/buildcontrol-africa`. Use **Add file → Upload files** to upload/replace these root files:
-
-- `app.py`
-- `engine.py`
-- `adapters.py` (new)
-- `requirements.txt`
-- `packages.txt` (new; Java required for `.mpp`)
-- `README.md`
-
-Commit changes to the **main** branch; Streamlit Cloud will automatically rebuild the existing deployment. **Do not create a second app.** If deployment dependencies fail, open Streamlit app logs and verify Java/MPXJ installation.
-
-### Theme (optional)
-
-Add the included `.streamlit/config.toml` in the same repository using **Add file → Create new file** with filename `.streamlit/config.toml` and paste its contents.
-
-## Data and commercial readiness
-
-This is a **public pilot, not yet a production SaaS**. It does not have customer authentication, tenant isolation, database persistence, payment gateway, audit logging, contractual EOT engine, background jobs or independent security review. **Never upload confidential employer/client files unless cloud processing has been approved.** The app processes uploaded data in-session; file contents are not published in the GitHub repository. MS Project and P6 parser variants should be validated against representative real exports before offering commercial SLAs.
-
-Do not place `.mpp`, `.xer`, client Excel, passwords, API keys or commercial BOQs in a public GitHub repository.
-
-## Local test
-
-```bash
-pip install -r requirements.txt
-streamlit run app.py
-python tests/test_adapters.py
+```toml
+SUPABASE_URL = "https://YOUR-PROJECT.supabase.co"
+SUPABASE_ANON_KEY = "YOUR_PUBLIC_ANON_OR_PUBLISHABLE_KEY"
+CONTACT_EMAIL = "YOUR_REAL_BUSINESS_EMAIL"
+PAYMENTS_ENABLED = "false"
 ```
+
+**Never** put passwords, Supabase service-role keys, Pesapal secrets, client documents or email credentials in GitHub/public README. Do not post them in ChatGPT screenshots.
+5. Reload the app. Test email sign-up, verification, login, project creation, private file upload/download and cross-user isolation using two accounts.
+6. After signing up and confirming the owner's email, create admin role *only in Supabase SQL Editor* with the commented `insert into public.app_admins` statement in `schema.sql`.
+
+## C. Prepare subscription billing (Pesapal API 3.0)
+This integrates **hosted checkout**, not storage of bank-card details. Payments remain OFF until properly configured and tested.
+
+1. Create/verify a Pesapal Tanzania merchant account, obtain SANDBOX credentials first. Docs: https://developer.pesapal.com/how-to-integrate/e-commerce/api-30-json/api-reference .
+2. In Supabase SQL Editor, approve your own plan code, price and term. For example, this is *illustrative only*; choose and approve your real commercial pricing first:
+
+```sql
+-- Example schema usage only; replace the price with your approved price.
+-- insert into public.plans(code,name,description,price_tzs,period_days,is_active)
+-- values('professional','Professional','Project analytics subscription',200000,30,true);
+```
+
+3. With Supabase CLI (or Edge Functions editor), deploy both bundled server files:
+
+```
+supabase functions deploy checkout --no-verify-jwt
+supabase functions deploy payment-status --no-verify-jwt
+```
+
+Functions verify users and Pesapal payment status themselves, since IPN callbacks require public HTTP access. Never use this pattern for unrelated functions without equivalent authorization checks.
+4. Register a Pesapal **GET IPN** callback pointing to:
+`https://YOUR-PROJECT.supabase.co/functions/v1/payment-status`
+Obtain `PESAPAL_IPN_ID` from Pesapal.
+5. In Supabase -> Edge Functions -> Secrets configure:
+
+```
+PESAPAL_MODE=sandbox
+PESAPAL_KEY=YOUR_SANDBOX_KEY
+PESAPAL_SECRET=YOUR_SANDBOX_SECRET
+PESAPAL_IPN_ID=YOUR_REGISTERED_IPN_ID
+BCA_CALLBACK_URL=https://buildcontrol-africa.streamlit.app/
+```
+
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` should be available to Edge Functions in Supabase; verify the project secret configuration.
+6. Test pending, completed, failed, reversed, double callbacks, payment mismatch and cancelled checkout; confirm the database subscription is extended *only* after gateway status confirms completed. Test reports and users with expired subscriptions.
+7. Switch merchant keys and `PESAPAL_MODE=live` only after merchant approval, legal/tax review, reconciliation and actual live endpoint testing. Then set `PAYMENTS_ENABLED = "true"` in Streamlit **Secrets** (not GitHub).
+
+**Important:** Each successful payment extends access by `period_days`. There is no automatic card/mobile-money rebilling yet. Users renew via new checkouts until recurring billing is separately implemented.
+
+## D. Limits, honesty and safeguards
+- PDF upload: 25 MB; extract text from first 80 pages (max 300 total). Scanned pages need OCR, not silently invented data.
+- Individual saved source: 50 MB; live processing: at most 12 files / 100 MB combined. Larger P6 XMLs may need a dedicated worker/infrastructure.
+- No automatic calculation of true SPI/CPI unless verified PV/EV/AC are available in timephased data. Imported baseline/reference dates require approval verification.
+- Never upload confidential MKICC/CRCEG documents to the public prototype without proper authorization. Supabase storage RLS is a necessary control, but not a substitute for penetration testing, backups, privacy policies, data retention/deletion process or customer agreements.
+- Streamlit Community Cloud is useful for staging and pilot traffic. High-volume multi-tenant processing, large XMLs and commercial-grade uptime likely require dedicated infrastructure/background jobs.
+- SEO: public marketing sections and description help basic discovery, but **Streamlit alone is not an ideal indexable marketing site**. Before paid launch, add a domain, search-friendly landing pages, Google Search Console, analytics, terms, privacy and contact policies.
+
+## Existing V2 files are preserved
+`engine.py` and `adapters.py` are unchanged. Keep `packages.txt` (Java runtime for MS Project MPP).
+
+## Test command
+
+```
+python -m pytest -q tests
+```
+
+## Product ownership
+The software is intended as an independently branded project-controls platform. Import-file support does not imply official affiliation with Oracle Primavera or Microsoft Project.

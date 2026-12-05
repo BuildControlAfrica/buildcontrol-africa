@@ -1,4 +1,4 @@
-streamlit>=1.45,<2.0
+streamlit>=1.50,<2.0
 pandas>=2.2,<3.0
 plotly>=5.24,<7.0
 openpyxl>=3.1,<4.0
@@ -6,3 +6,6 @@ XlsxWriter>=3.1,<4.0
 defusedxml>=0.7.1,<1.0
 mpxj>=16.10,<17
 JPype1>=1.5,<2.0
+supabase>=2.5,<3.0
+PyMuPDF>=1.24,<2.0
+reportlab>=4.2,<5.0
